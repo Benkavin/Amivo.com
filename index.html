@@ -350,6 +350,34 @@ button.plan em {
   body { background:var(--outer); }
   .app { background:var(--bg);box-shadow:0 0 55px #274b3e14; }
 }
+/* iPad, Mac (Designed for iPad) and Vision Pro: in the app, use the whole window instead of a phone-sized column. */
+@media (min-width:700px) {
+  html.native body { background:var(--bg); }
+  html.native .app {
+    max-width:760px;box-shadow:none;background:transparent;
+    padding-left:max(48px, env(safe-area-inset-left));padding-right:max(48px, env(safe-area-inset-right));
+    padding-top:max(48px, calc(env(safe-area-inset-top) + 24px));padding-bottom:130px;
+  }
+  html.native .brand { font-size:38px; }
+  html.native .eyebrow { margin-top:56px; }
+  html.native .headline { font-size:52px; }
+  html.native .sub { font-size:17px; }
+  html.native .card { padding:36px;border-radius:28px; }
+  html.native .quote { font-size:34px; }
+  html.native .section { margin-top:48px; }
+  html.native .section h2 { font-size:21px; }
+  html.native .prompt, html.native .streak, html.native .empty { font-size:16px; }
+  html.native .nav {
+    width:100%;padding-left:max(12px, calc((100% - 760px) / 2));padding-right:max(12px, calc((100% - 760px) / 2));
+  }
+  html.native .nav button { font-size:15px;padding:8px; }
+  html.native .sheet-backdrop { align-items:center;padding:24px; }
+  html.native .sheet { width:min(560px,100%);max-height:86dvh;border-radius:24px;padding-bottom:26px; }
+}
+@media (min-width:700px) and (orientation:landscape) {
+  html.native .app { max-width:860px; }
+  html.native .nav { padding-left:max(12px, calc((100% - 860px) / 2));padding-right:max(12px, calc((100% - 860px) / 2)); }
+}
 </style>
 </head>
 <body>
@@ -465,7 +493,7 @@ button.plan em {
       Premium adds a passcode and lets you download a copy.
     </p>
     <p class="hint native-only">
-      Your reflections stay on this phone. They're never sent to us or anyone else.
+      Your reflections stay on this device. They're never sent to us or anyone else.
     </p>
     <button type="button" class="btn quiet small" id="delete">Delete today's reflection</button>
   </div>
@@ -584,7 +612,7 @@ button.plan em {
 
   <div class="section">
     <h2>Daily notifications</h2>
-    <p class="hint" id="timesHint">Choose when amivo shows up on your phone. Times follow your phone's time zone.</p>
+    <p class="hint" id="timesHint">Choose when amivo shows up on your device. Times follow your device's time zone.</p>
 
     <div class="switch-row">
       <label for="morningOn">Morning message</label>
@@ -660,7 +688,7 @@ button.plan em {
 
   <div class="section" id="privacy">
     <h2>Journal privacy <span class="premium-tag">Premium</span></h2>
-    <p class="hint" id="pinHint">Add a passcode so the journal stays closed when someone else picks up your phone. It hides your reflections; it doesn't encrypt them.</p>
+    <p class="hint" id="pinHint">Add a passcode so the journal stays closed when someone else picks up your device. It hides your reflections; it doesn't encrypt them.</p>
     <form id="pinForm" novalidate>
       <div class="pin-row">
         <input id="newPin" type="password" inputmode="numeric" autocomplete="new-password" maxlength="8" placeholder="4 to 8 digits" aria-label="New passcode">
@@ -678,7 +706,7 @@ button.plan em {
   <div class="section">
     <h2>Your data</h2>
     <p class="hint web-only">Your reflections live only on this device. If you sign up, your email and notification times are kept so we can send your messages. You can clear this device at any time.</p>
-    <p class="hint native-only">Your reflections and settings live only on this phone. You can clear them at any time.</p>
+    <p class="hint native-only">Your reflections and settings live only on this device. You can clear them at any time.</p>
     <button type="button" class="btn quiet small" id="clearAll">Clear all amivo data</button>
     <p class="hint"><a href="privacy.html">Privacy policy</a></p>
   </div>
@@ -1553,7 +1581,7 @@ function renderPrefs() {
   $("seriesPref").value = store.get("amivo_series", "auto");
   $("seriesPref").disabled = !isPremium();
   $("timesHint").innerHTML = timesUnlocked()
-    ? "Choose when amivo shows up on your phone. Times follow your phone's time zone."
+    ? "Choose when amivo shows up on your device. Times follow your device's time zone."
     : "The free plan sends your message at 7:30 am and your reflection at 6 pm. <b>Premium</b> lets you pick your own times.";
   $("morningOn").checked = prefs.morningOn;
   $("morningTime").value = morningTime();
@@ -1875,7 +1903,7 @@ async function renderNotify() {
     return;
   }
   if (Notification.permission === "denied") {
-    showNotice("Notifications are blocked for amivo. Allow them in your phone or browser settings, then come back here.");
+    showNotice("Notifications are blocked for amivo. Allow them in your device or browser settings, then come back here.");
     btn.hidden = true;
     return;
   }
@@ -1969,7 +1997,7 @@ $("previewBtn").onclick = async () => {
     try {
       // No schedule means the phone shows it right away.
       await LocalNotifications.schedule({ notifications: [{ id: 1, title, body: $("message").textContent, extra: { url: "#home" } }] });
-      setNotifyStatus("Sent a preview to this phone.");
+      setNotifyStatus("Sent a preview to this device.");
     } catch (e) {
       setNotifyStatus("Couldn't show a preview here.");
     }

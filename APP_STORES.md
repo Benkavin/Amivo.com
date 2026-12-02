@@ -43,7 +43,7 @@ python3 scripts/make-app-icons.py && npx @capacitor/assets generate --iconBackgr
    **closed test with at least 12 testers for 14 days** before Google lets you publish to everyone, so start this early.
 3. **No Mac needed**: the Store release workflow builds and signs both apps on GitHub. You add a few secrets once (below).
 4. **Contact email**: make sure support@amivo.ca receives mail. It's the contact on the privacy policy and goes in both store listings.
-5. **Store listing**: short and full description, screenshots (iPhone 6.9" and Android phone), a 1024×500 Play
+5. **Store listing**: short and full description, screenshots (iPhone 6.9", iPad 13" and Android phone), a 1024×500 Play
    feature graphic, category (Health & Fitness or Lifestyle), and the content rating and data safety questionnaires.
 
 ## Building the store versions (no Mac needed)
@@ -96,6 +96,20 @@ app with its own key (Play App Signing), so if the upload key is ever lost, Play
    Answer the export compliance question if asked (the app uses no non-exempt encryption).
 5. Fill the listing, privacy label ("Data Not Collected"), age rating and review notes from the store listings doc,
    add screenshots, pick the build, then **Add for Review**.
+
+### iPad, Mac and Apple Vision Pro (from 1.0.1)
+
+The iOS app is universal: one build runs on iPhone and iPad (`TARGETED_DEVICE_FAMILY = "1,2"`), and the same iPad
+build runs on Apple silicon Macs and Apple Vision Pro as a "Designed for iPad" app. On screens 700px and wider, the app
+uses a wider layout (in `index.html`, the `html.native` rules under `@media (min-width:700px)`), and sheets open as
+centred dialogs. The website is unchanged.
+
+For each release that touches the iPad listing:
+
+1. App Store Connect → the app → the new version → **iPad** screenshots: 13" (2064×2752 or 2048×2732), up to 10.
+2. **Pricing and Availability** → **iPhone and iPad Apps on Apple Silicon Macs** and **Apple Vision Pro**: keep
+   availability on. After trying the app on a Mac (TestFlight works there), mark it as verified in that section so the
+   listing stops saying "Not verified for macOS".
 
 ## What the apps include (v1)
 
