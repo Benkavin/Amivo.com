@@ -1,6 +1,6 @@
 {
   "name": "amivo",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "amivo: a little encouragement, every day. The website at amivo.ca, wrapped as iOS and Android apps with Capacitor.",
   "scripts": {
