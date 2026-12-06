@@ -288,6 +288,7 @@ button.plan em {
 }
 .plan.best { border-color:var(--gold);border-width:2px; }
 .small-print { font-size:12px;margin-top:12px; }
+.trial-terms { font-size:14px;margin-top:12px; }
 .small-print a { color:inherit; }
 .perks { margin:10px 0 0;padding-left:20px;font-size:14px;line-height:1.8;color:var(--soft); }
 .locked {
@@ -649,11 +650,11 @@ button.plan em {
         <li>Journal passcode, download, and your full history</li>
       </ul>
       <div class="plans">
-        <button type="button" class="btn plan best" data-plan="yearly"><em>Best value</em><strong>Yearly · CAD $39.99</strong><span>About $3.33 a month. Save 33%. 7-day free trial.</span></button>
-        <button type="button" class="btn plan" data-plan="monthly"><strong>Monthly · CAD $4.99</strong><span>7-day free trial. Cancel anytime.</span></button>
+        <button type="button" class="btn plan best" data-plan="yearly"><em>Best value</em><strong>Yearly · CAD $39.99</strong><span>About $3.33 a month. Save 33%. 7-day free trial, then charged automatically each year until you cancel.</span></button>
+        <button type="button" class="btn plan" data-plan="monthly"><strong>Monthly · CAD $4.99</strong><span>7-day free trial, then charged automatically each month. Cancel anytime.</span></button>
         <button type="button" class="btn plan" data-plan="lifetime"><em>Launch deal</em><strong>Lifetime · CAD $79.99</strong><span>Pay once, keep Premium for good.</span></button>
       </div>
-      <p class="hint" id="trialHint">We'll remind you before your trial ends, and you can cancel in one tap. You won't be charged if you cancel before the trial is over.</p>
+      <p class="hint" id="trialHint">After the 7-day free trial, your card is charged automatically (CAD $4.99 a month or $39.99 a year) until you cancel. We'll remind you before your trial ends, and you can cancel in one tap. You won't be charged if you cancel before the trial is over.</p>
     </div>
     <p class="status" id="premiumMsg" aria-live="polite"></p>
   </div>
@@ -676,6 +677,7 @@ button.plan em {
         <button type="button" class="btn plan" data-iap="monthly"><strong>Monthly · <b class="iap-price">CAD $4.99</b> a month</strong><span class="iap-note">Cancel anytime.</span></button>
         <button type="button" class="btn plan" data-iap="lifetime"><em>Launch deal</em><strong>Lifetime · <b class="iap-price">CAD $79.99</b> once</strong><span>Pay once, keep Premium for good. Not a subscription.</span></button>
       </div>
+      <p class="notice trial-terms" id="iapTrialTerms"></p>
     </div>
     <div class="row">
       <button type="button" class="btn secondary small" id="iapRestore">Restore purchases</button>
@@ -683,7 +685,7 @@ button.plan em {
     </div>
     <p class="status" id="iapLoadErr" hidden>Couldn't load the plans from the App Store just now. <button type="button" class="link" id="iapRetry">Try again</button></p>
     <p class="status" id="iapMsg" aria-live="polite"></p>
-    <p class="hint small-print" id="iapTerms">Monthly and Yearly are auto-renewing subscriptions. Payment is charged to your Apple Account when you confirm. A subscription renews automatically at the same price unless you turn off auto-renew at least 24 hours before the end of the current period, and your account is charged for renewal within the 24 hours before it ends. If a free trial is offered, any unused part of it ends when you buy a subscription. You can manage or cancel anytime in your Apple Account settings. <a href="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/" target="_blank" rel="noopener">Terms of Use</a> · <a href="https://www.amivo.ca/privacy.html" target="_blank" rel="noopener">Privacy Policy</a></p>
+    <p class="hint small-print" id="iapTerms">Monthly and Yearly are auto-renewing subscriptions. Payment is charged to your Apple Account when you confirm. A subscription renews automatically at the same price unless you turn off auto-renew at least 24 hours before the end of the current period, and your account is charged for renewal within the 24 hours before it ends. If a free trial is offered, it turns into a paid subscription automatically when it ends, and your Apple Account is charged the subscription price, unless you cancel at least 24 hours before the trial ends. Any unused part of a free trial ends when you buy a subscription. You can manage or cancel anytime in your Apple Account settings. <a href="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/" target="_blank" rel="noopener">Terms of Use</a> · <a href="https://www.amivo.ca/privacy.html" target="_blank" rel="noopener">Privacy Policy</a></p>
   </div>
 
   <div class="section" id="privacy">
@@ -2499,7 +2501,7 @@ function renderPremium() {
   $("trialHint").textContent = billingReady
     ? (premium && premium.had_trial
       ? "You've already had your free trial, so this starts right away. Cancel anytime in one tap."
-      : "We'll remind you before your trial ends, and you can cancel in one tap. You won't be charged if you cancel before the trial is over.")
+      : "After the 7-day free trial, your card is charged automatically (CAD $4.99 a month or $39.99 a year) until you cancel. We'll remind you before your trial ends, and you can cancel in one tap. You won't be charged if you cancel before the trial is over.")
     : "Premium is almost ready. Plans open here very soon.";
   if (!on) { renderTrialBanner(); return; }
 
@@ -2681,7 +2683,7 @@ function renderIAP() {
       status.innerHTML = iap.willCancel
         ? `<b>Premium ${name}</b> is cancelled and stays on until ${when}.`
         : iap.trial
-          ? `<b>Your free trial</b> of Premium ${name} is on. It becomes paid on ${when} unless you cancel before then.`
+          ? `<b>Your free trial</b> of Premium ${name} is on. On ${when} you'll be charged ${(iapProducts[iap.plan] && iapProducts[iap.plan].priceString) || (iap.plan === "yearly" ? "CAD $39.99" : "CAD $4.99")} automatically unless you cancel at least 24 hours before then.`
           : `<b>Premium ${name}</b> renews ${when ? "on " + when : "automatically"}.`;
     }
   }
@@ -2694,10 +2696,24 @@ function renderIAP() {
     if (note && p) {
       const trial = trialText(p);
       const base = b.dataset.iap === "yearly" ? "Save 33%." : "Cancel anytime.";
-      note.textContent = trial ? `${trial}, then ${p.priceString} ${b.dataset.iap === "yearly" ? "a year" : "a month"}. ${base}` : base;
+      note.textContent = trial
+        ? `${trial}, then ${p.priceString} ${b.dataset.iap === "yearly" ? "a year" : "a month"}, charged automatically unless you cancel. ${base}`
+        : `Renews automatically at ${p.priceString} ${b.dataset.iap === "yearly" ? "a year" : "a month"} until you cancel. ${base}`;
     }
   });
   $("iapLoadErr").hidden = on || loaded || !iapLoadFailed;
+  $("iapTrialTerms").innerHTML = iapTrialTerms();
+}
+
+// Plain words, next to the buttons, on what happens when the free trial ends.
+function iapTrialTerms() {
+  const price = (plan, fallback) => (iapProducts[plan] && iapProducts[plan].priceString) || fallback;
+  const m = price("monthly", "CAD $4.99"), y = price("yearly", "CAD $39.99");
+  const trial = trialText(iapProducts.yearly) || trialText(iapProducts.monthly);
+  const cancel = "To avoid the charge, cancel at least 24 hours before it ends in <b>Settings → your name → Subscriptions</b> (on a Mac: App Store → your account → Subscriptions).";
+  return trial
+    ? `<b>How the free trial works:</b> you pay nothing today. When your ${trial} ends, your subscription starts automatically and your Apple Account is charged <b>${m} a month</b> (Monthly) or <b>${y} a year</b> (Yearly), and again every month or year until you cancel. ${cancel}`
+    : `<b>Monthly and Yearly renew automatically.</b> Your Apple Account is charged <b>${m} a month</b> or <b>${y} a year</b> until you cancel. If a free trial is offered, you're charged automatically when it ends. ${cancel.replace("it ends", "the trial or period ends")}`;
 }
 
 const isUserCancel = e => /cancel/i.test((e && (e.message || e.code)) || "");
@@ -2711,7 +2727,9 @@ document.querySelectorAll("#iapPlans button[data-iap]").forEach(b => b.onclick =
     await NativePurchases.purchaseProduct({ productIdentifier: product.id, productType: product.type });
     await refreshIAP();
     $("iapMsg").textContent = iapActive()
-      ? "Welcome to Premium. Everything is unlocked."
+      ? (iap.trial && iap.expires
+        ? `Welcome to Premium. Your free trial has started. On ${niceDate(iap.expires)} you'll be charged automatically unless you cancel at least 24 hours before.`
+        : "Welcome to Premium. Everything is unlocked.")
       : "Thank you! Your purchase is being confirmed by Apple. It turns on as soon as that's done.";
   } catch (e) {
     $("iapMsg").textContent = isUserCancel(e) ? "" : "The purchase didn't go through. You haven't been charged. Please try again.";
