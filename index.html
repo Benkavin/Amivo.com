@@ -82,6 +82,8 @@ button { cursor:pointer; }
 html:not(.native) .native-only, html.native .web-only { display:none !important; }
 .hint a { color:var(--ink); }
 .brand { font-size:32px;font-weight:650;letter-spacing:-2px; }
+/* The logo is also a way home: it looks like plain text but is a button. */
+button.brand { background:none;border:0;padding:0;margin:0;color:inherit;font-family:inherit;line-height:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent; }
 .top { display:flex;align-items:center;justify-content:space-between; }
 .tag { font-size:11px;letter-spacing:1.7px;text-transform:uppercase;color:var(--soft); }
 .top-right { display:flex;flex-direction:column;align-items:flex-end;gap:8px; }
@@ -384,7 +386,7 @@ button.plan em {
 <body>
 <main class="app">
 <header class="top">
-  <div class="brand">amivo</div>
+  <button type="button" class="brand" id="brandHome" aria-label="amivo, go to Home">amivo</button>
   <div class="top-right">
     <div class="tag">a moment for you</div>
     <button type="button" class="account-btn web-only" id="accountBtn">Sign in</button>
@@ -926,6 +928,7 @@ function show(id) {
 }
 document.querySelectorAll("[data-nav]").forEach(b => b.addEventListener("click", () => show(b.dataset.nav)));
 $("reflectBtn").addEventListener("click", () => show("journal"));
+$("brandHome").addEventListener("click", () => show("home"));
 
 /* ---------- Home ---------- */
 function renderHome() {
