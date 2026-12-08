@@ -11,13 +11,22 @@ export const cryptoProvider = Stripe.createSubtleCryptoProvider();
 
 export type Plan = "monthly" | "yearly" | "lifetime";
 
-// Price ids from the Stripe dashboard, set as function secrets.
+// Price ids from the Stripe dashboard. Price ids aren't secret, so the current ones are kept
+// here; a STRIPE_PRICE_* function secret, if set, overrides them (e.g. when switching to live mode).
+// These are the Stripe sandbox (test mode) prices. For live mode, set the STRIPE_PRICE_* secrets
+// to the live price ids (or replace these) along with the live secret key and webhook secret.
+const DEFAULT_PRICES: Record<Plan, string> = {
+  monthly: "price_1UkVcCDoJc0Sc4928BINKCkI",
+  yearly: "price_1UkVeHDoJc0Sc492HRHKTJNb",
+  lifetime: "price_1UkVg4DoJc0Sc492WEGaezrk",
+};
+
 export function priceFor(plan: Plan): string | undefined {
   return Deno.env.get({
     monthly: "STRIPE_PRICE_MONTHLY",
     yearly: "STRIPE_PRICE_YEARLY",
     lifetime: "STRIPE_PRICE_LIFETIME",
-  }[plan]);
+  }[plan]) || DEFAULT_PRICES[plan] || undefined;
 }
 
 const iso = (s?: number | null) => (s ? new Date(s * 1000).toISOString() : null);
