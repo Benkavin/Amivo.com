@@ -4,6 +4,9 @@ import Stripe from "npm:stripe@17.7.0";
 export const stripeReady = () => !!Deno.env.get("STRIPE_SECRET_KEY");
 
 export const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY") ?? "sk_missing", {
+  // Managed Payments (Stripe handles sales tax) needs API version 2025-03-31.basil or newer.
+  // In basil the billing period end sits on the subscription item; subscriptionColumns handles both.
+  apiVersion: "2025-03-31.basil" as any,
   httpClient: Stripe.createFetchHttpClient(),
 });
 
