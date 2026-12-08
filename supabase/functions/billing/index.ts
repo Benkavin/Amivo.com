@@ -59,8 +59,8 @@ Deno.serve(async (req) => {
       const id = priceFor(plan);
       if (!id) { out.plans[plan] = null; continue; }
       try {
-        const p = await stripe.prices.retrieve(id);
-        out.plans[plan] = { id, found: true, livemode: p.livemode, active: p.active, amount: p.unit_amount, currency: p.currency, interval: p.recurring?.interval ?? "one_time" };
+        const p: any = await stripe.prices.retrieve(id, { expand: ["product"] });
+        out.plans[plan] = { id, found: true, livemode: p.livemode, active: p.active, amount: p.unit_amount, currency: p.currency, interval: p.recurring?.interval ?? "one_time", product: p.product?.id, taxCode: p.product?.tax_code ?? null };
       } catch (e: any) { out.plans[plan] = { id, found: false, error: e?.code ?? "error" }; }
     }
     try {
