@@ -34,6 +34,11 @@ async function userFrom(req: Request) {
 
 const ready = () => stripeReady() && PLANS.every((p) => !!priceFor(p));
 
+// Names only (never values) of the setup secrets this function can't see yet, to help finish setup.
+const missingSecrets = () =>
+  ["STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET", "STRIPE_PRICE_MONTHLY", "STRIPE_PRICE_YEARLY", "STRIPE_PRICE_LIFETIME"]
+    .filter((n) => !Deno.env.get(n));
+
 // Premium counts while it's active or trialing, or forever for lifetime.
 const isActive = (row: any) => !!row && ["active", "trialing"].includes(row.status);
 
@@ -42,7 +47,7 @@ Deno.serve(async (req) => {
   const json = (body: unknown, status = 200) =>
     new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
-  if (req.method === "GET") return json({ ready: ready(), trialDays: TRIAL_DAYS });
+  if (req.method === "GET") return json({ ready: ready(), trialDays: TRIAL_DAYS, missing: missingSecrets() });
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
 
   let body: any;
