@@ -34,6 +34,12 @@ async function userFrom(req: Request) {
 
 const ready = () => stripeReady() && PLANS.every((p) => !!priceFor(p));
 
+// Names only (never values) of the setup secrets this function can't see yet, to help finish setup.
+const missingSecrets = () => [
+  ...["STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET"].filter((n) => !Deno.env.get(n)),
+  ...PLANS.filter((p) => !priceFor(p)).map((p) => `STRIPE_PRICE_${p.toUpperCase()}`),
+];
+
 // Premium counts while it's active or trialing, or forever for lifetime.
 const isActive = (row: any) => !!row && ["active", "trialing"].includes(row.status);
 
@@ -42,7 +48,27 @@ Deno.serve(async (req) => {
   const json = (body: unknown, status = 200) =>
     new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
-  if (req.method === "GET") return json({ ready: ready(), trialDays: TRIAL_DAYS });
+  if (req.method === "GET") {
+    if (new URL(req.url).searchParams.get("check") !== "1") {
+      return json({ ready: ready(), trialDays: TRIAL_DAYS, missing: missingSecrets() });
+    }
+    // Setup check: what the Stripe key can see. Ids, amounts and modes only; no secrets.
+    const key = Deno.env.get("STRIPE_SECRET_KEY") ?? "";
+    const out: any = { ready: ready(), missing: missingSecrets(), keyMode: key.startsWith("sk_live") || key.startsWith("rk_live") ? "live" : key ? "test" : "none", plans: {}, prices: [] };
+    for (const plan of PLANS) {
+      const id = priceFor(plan);
+      if (!id) { out.plans[plan] = null; continue; }
+      try {
+        const p = await stripe.prices.retrieve(id);
+        out.plans[plan] = { id, found: true, livemode: p.livemode, active: p.active, amount: p.unit_amount, currency: p.currency, interval: p.recurring?.interval ?? "one_time" };
+      } catch (e: any) { out.plans[plan] = { id, found: false, error: e?.code ?? "error" }; }
+    }
+    try {
+      const list = await stripe.prices.list({ active: true, limit: 20 });
+      out.prices = list.data.map((p: any) => ({ id: p.id, amount: p.unit_amount, currency: p.currency, interval: p.recurring?.interval ?? "one_time", livemode: p.livemode }));
+    } catch (e: any) { out.prices = e?.code ?? "error"; }
+    return json(out);
+  }
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
 
   let body: any;
