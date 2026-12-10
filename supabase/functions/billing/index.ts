@@ -59,8 +59,8 @@ Deno.serve(async (req) => {
       const id = priceFor(plan);
       if (!id) { out.plans[plan] = null; continue; }
       try {
-        const p = await stripe.prices.retrieve(id);
-        out.plans[plan] = { id, found: true, livemode: p.livemode, active: p.active, amount: p.unit_amount, currency: p.currency, interval: p.recurring?.interval ?? "one_time" };
+        const p: any = await stripe.prices.retrieve(id, { expand: ["product"] });
+        out.plans[plan] = { id, found: true, livemode: p.livemode, active: p.active, amount: p.unit_amount, currency: p.currency, interval: p.recurring?.interval ?? "one_time", product: p.product?.id, taxCode: p.product?.tax_code ?? null };
       } catch (e: any) { out.plans[plan] = { id, found: false, error: e?.code ?? "error" }; }
     }
     try {
@@ -77,8 +77,22 @@ Deno.serve(async (req) => {
   const user = await userFrom(req);
   if (!user) return json({ error: "Sign up first" }, 401);
 
-  const { data: row, error } = await db.from("premium").select("*").eq("user_id", user.id).maybeSingle();
+  let { data: row, error } = await db.from("premium").select("*").eq("user_id", user.id).maybeSingle();
   if (error) { console.error(error); return json({ error: "Database error" }, 500); }
+
+  // Free lifetime Premium for emails on the grant list (the owner and family). Stored as a normal
+  // lifetime row, which the Stripe webhook never overwrites.
+  if (!(row?.plan === "lifetime" && row.status === "active") && user.email) {
+    const { data: grant } = await db.from("premium_grants").select("email").eq("email", user.email.toLowerCase()).maybeSingle();
+    if (grant) {
+      const comp = {
+        user_id: user.id, plan: "lifetime", status: "active", trial_end: null, current_period_end: null,
+        cancel_at_period_end: false, had_trial: !!row?.had_trial, updated_at: new Date().toISOString(),
+      };
+      const { data: saved, error: e2 } = await db.from("premium").upsert(comp, { onConflict: "user_id" }).select("*").maybeSingle();
+      if (e2) console.error(e2); else row = saved;
+    }
+  }
 
   if (body?.action === "status") {
     if (!row) return json({ premium: null });
